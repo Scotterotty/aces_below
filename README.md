@@ -28,9 +28,9 @@ The app works offline and asks for no permissions. Your descent and settings sta
 
 Android only installs an update over an existing app when both are signed with the same key.
 
-As set up, each build is signed with a temporary key made during that build, so uninstall the old version before installing a new one. That also clears the saved descent.
+The app's signing key is `signing/aces_below.p12` (key alias `acesbelow`). The file is locked with a password that is not in the repository: it is the Actions secret `ACES_BELOW_KEYSTORE_PASSWORD` (Settings, Secrets and variables, Actions). With that secret in place, every build is signed with the same key and installs over the last one, keeping the saved descent.
 
-To make builds install over each other, add a locked signing key as `signing/aces_below.p12` (key alias `acesbelow`) and store its password as the Actions secret `ACES_BELOW_KEYSTORE_PASSWORD` (Settings, Secrets and variables, Actions). The workflow picks both up by itself.
+Without the secret, for example in a fork, the build still works but is signed with a temporary key made during that build, so it cannot update an existing install.
 
 ## Layout
 
