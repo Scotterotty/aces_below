@@ -64,7 +64,9 @@ body.four .card.s3{color:#1d7a3e}
 .fan .card .r{font-size:23px}
 .fan .card .s{font-size:21px}
 .menu{display:flex;flex-direction:column;gap:11px;width:min(280px,100%)}
-.title small{color:var(--mist);font-size:13px}
+.title small{color:var(--mist);font-size:13px;text-shadow:0 1px 3px #000}
+.title .tag{color:#cfdad4;text-shadow:0 1px 3px #000,0 0 14px rgba(0,0,0,.9)}
+.title .btn.ghost,.foot .btn.ghost{background:rgba(7,19,15,.66)}
 </style>
 <div id="app" data-screen="title">
 <div class="title">
@@ -140,7 +142,7 @@ button.chip{box-shadow:inset 0 0 0 1px rgba(219,166,63,.5)}
 .tool.narrow{flex:0 0 52px}
 .hc,#board{touch-action:none}
 .cell.hover{box-shadow:inset 0 0 0 4px #ffe9a8,0 0 18px rgba(255,224,138,.85)}
-.ghost{position:absolute;transform:translate(-50%,-50%) rotate(-4deg) scale(1.1);box-shadow:0 0 0 2px var(--brass),0 14px 24px rgba(0,0,0,.6);z-index:2}
+.dragcard{position:absolute;transform:translate(-50%,-50%) rotate(-4deg) scale(1.1);box-shadow:0 0 0 2px var(--brass),0 14px 24px rgba(0,0,0,.6);z-index:2}
 @media (max-height:640px){.hc .card{width:48px;height:62px}.bot .hand{--cs:48px}.side{padding-top:4px;padding-bottom:4px}.bot{gap:5px;padding-bottom:6px}.tool{padding:5px 4px}.side .pt{--ps:44px}.nm{font-size:17px}.chips{margin-top:3px}}
 
 /* ---------- map ---------- */
@@ -949,7 +951,7 @@ function dragStart(){
   if(drag.from!==null)ui.pend=ui.pend.filter(p=>p.cell!==drag.from);
   ui.sel=drag.hi;drag.valid=validCells();
   const card=drag.src.querySelector('.card'),cell=document.querySelector('#board .cell'),cs=cell?cell.getBoundingClientRect().width:60;
-  const g=card.cloneNode(true);g.classList.remove('pop');g.classList.add('ghost');g.style.width=cs+'px';g.style.height=cs+'px';g.style.setProperty('--cs',cs+'px');
+  const g=card.cloneNode(true);g.classList.remove('pop');g.classList.add('dragcard');g.style.width=cs+'px';g.style.height=cs+'px';g.style.setProperty('--cs',cs+'px');
   $('#fx').appendChild(g);drag.ghost=g;drag.lift=cs*.7;
   if(drag.from!==null){card.style.visibility='hidden';drag.src.classList.remove('pend');}else drag.src.classList.add('gone');
   document.querySelectorAll('.hc.sel').forEach(x=>x.classList.remove('sel'));
