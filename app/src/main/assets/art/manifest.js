@@ -1,11 +1,13 @@
 /* Art slots. The game draws its own placeholders for any slot left out.
    To add or swap art: put the image in this folder and list it here by slot name.
-   Portraits are shown square; title and bg1..bg5 are tall and sit under a dark tint. */
+   Portraits are shown square; title and bg1..bg5 are tall and sit under a dark tint.
+   Map rooms: node_entry (the way in), and optionally node_chest and node_chest_open, are cropped to a circle. */
 window.ART = {
   title: 'art/title.jpg',
   hero: 'art/hero.jpg',
   rival: 'art/rival.jpg',
   merchant: 'art/merchant.jpg',
+  node_entry: 'art/node_entry.jpg',
   bg1: 'art/bg1.jpg',
   bg2: 'art/bg2.jpg',
   bg3: 'art/bg3.jpg',

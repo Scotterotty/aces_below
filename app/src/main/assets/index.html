@@ -159,12 +159,17 @@ button.chip{box-shadow:inset 0 0 0 1px rgba(219,166,63,.5)}
 .node>span{font-size:12px;line-height:1.05;text-align:center;color:var(--mist)}
 .node .face{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#0b201c;box-shadow:inset 0 0 0 2px rgba(242,231,207,.25);color:var(--ivory)}
 .node .face svg{width:24px;height:24px}
+.node .face{position:relative;overflow:hidden}
+.node .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.node .face.art{box-shadow:0 0 0 2px var(--brass),0 2px 6px rgba(0,0,0,.5)}
+.node.entry .face.art{width:56px;height:56px}
 .node .pt{--ps:48px}
 .node.boss .pt{--ps:62px}
 .node.fierce .pt{box-shadow:inset 0 0 0 2px var(--blood),0 0 0 2px var(--blood)}
 .node.gilded .pt{box-shadow:inset 0 0 0 2px #ffe08a,0 0 12px #ffd35a}
 .node.lock{opacity:.38}
 .node.done .pt,.node.done .face{filter:grayscale(.8) brightness(.6)}
+.node.entry.done .face,.node.shop.done .face{filter:none}
 .node.open>span{color:var(--ivory)}
 .node.open .pt,.node.open .face{animation:ring 1.4s ease-in-out infinite}
 @keyframes ring{50%{box-shadow:inset 0 0 0 2px var(--brass),0 0 0 5px rgba(219,166,63,.35)}}
@@ -622,7 +627,8 @@ function mapHTML(){
   for(const n of M.nodes){
     const p=pos(n),st=n.done?'done':isOpen(n)?'open':'lock';let face,label;
     if(n.mon){const s=nodeSide(n);face=portrait(s.key,s.name,s.hue);label=s.name;}
-    else{face='<span class="face">'+ICON[n.type]+'</span>';label=n.type==='chest'?(n.done?'Empty chest':'Chest'):n.type==='shop'?'Merchant':'Way in';}
+    else{const key=n.type==='entry'?'node_entry':n.type==='shop'?'merchant':n.done?'node_chest_open':'node_chest';
+      face='<span class="face'+(ART[key]?' art':'')+'">'+ICON[n.type]+(ART[key]?'<img src="'+ART[key]+'" alt="">':'')+'</span>';label=n.type==='chest'?(n.done?'Empty chest':'Chest'):n.type==='shop'?'Merchant':'Way in';}
     nodes+='<button class="node '+n.type+' '+st+' '+(n.variant||'')+'" style="left:'+(p.x/3)+'%;top:'+p.y+'px" data-act="node" data-id="'+n.id+'">'+face+'<span>'+label+'</span></button>';
   }
   const boss=M.nodes[M.nodes.length-1];
