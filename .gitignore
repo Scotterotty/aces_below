@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.aab
+# signing keys never belong in the repository unless they are locked with a password kept in the repository's secrets
+*.jks
+*.keystore
+*.p12
+!signing/aces_below.p12

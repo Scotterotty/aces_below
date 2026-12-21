@@ -1,0 +1,61 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to attach the APK to a release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SIGNING_KEY: ${{ secrets.ACES_BELOW_KEYSTORE_PASSWORD != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the game rules
+        run: node tests/core.test.js
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Optional. If signing/aces_below.p12 exists and its password is the ACES_BELOW_KEYSTORE_PASSWORD secret,
+      # every build is signed with that key. Otherwise the build is signed with a temporary key.
+      - name: Use the repository's signing key
+        if: env.HAS_SIGNING_KEY == 'true' && hashFiles('signing/aces_below.p12') != ''
+        run: |
+          echo "ACES_BELOW_KEYSTORE=$GITHUB_WORKSPACE/signing/aces_below.p12" >> "$GITHUB_ENV"
+          echo "SIGNED_WITH=the repository's signing key, so it installs over earlier builds signed the same way" >> "$GITHUB_ENV"
+
+      - name: Build the APK
+        env:
+          ACES_BELOW_KEYSTORE_PASSWORD: ${{ secrets.ACES_BELOW_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk AcesBelow.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AcesBelow-apk
+          path: AcesBelow.apk
+
+      - name: Publish a release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" AcesBelow.apk \
+            --title "Aces Below build ${{ github.run_number }}" \
+            --notes "Download AcesBelow.apk on your Android phone and open it to install. Signed with ${SIGNED_WITH:-a temporary key, so uninstall any earlier build first}." \
+            --target "$GITHUB_SHA"
