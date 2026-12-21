@@ -138,6 +138,9 @@ button.chip{box-shadow:inset 0 0 0 1px rgba(219,166,63,.5)}
 .tool.wildbtn.full{box-shadow:inset 0 0 0 2px #b58cff;color:#e6d6ff}
 .tool.wildbtn>*{position:relative}
 .tool.narrow{flex:0 0 52px}
+.hc,#board{touch-action:none}
+.cell.hover{box-shadow:inset 0 0 0 4px #ffe9a8,0 0 18px rgba(255,224,138,.85)}
+.ghost{position:absolute;transform:translate(-50%,-50%) rotate(-4deg) scale(1.1);box-shadow:0 0 0 2px var(--brass),0 14px 24px rgba(0,0,0,.6);z-index:2}
 @media (max-height:640px){.hc .card{width:48px;height:62px}.bot .hand{--cs:48px}.side{padding-top:4px;padding-bottom:4px}.bot{gap:5px;padding-bottom:6px}.tool{padding:5px 4px}.side .pt{--ps:44px}.nm{font-size:17px}.chips{margin-top:3px}}
 
 /* ---------- map ---------- */
@@ -708,8 +711,8 @@ function callText(){
   if(ui.joker)return 'Tap a card in your hand to turn it <b>wild</b>.';
   const pv=preview();
   if(pv)return '<b>'+HANDS[pv.rank]+'</b> \u00b7 '+(pv.dmg?'<b>'+pv.dmg+'</b> damage':'no damage');
-  if(ui.pend.length===1)return ui.sel===null?'Pick a second card.':'Now tap the glowing space.';
-  return ui.sel===null?'Pick a card from your hand.':'Tap a glowing space to lay it down.';
+  if(ui.pend.length===1)return ui.sel===null?'Drag or tap a second card.':'Now tap the glowing space.';
+  return ui.sel===null?'Drag a card onto the board, or tap it.':'Tap a glowing space to lay it down.';
 }
 function sideInfo(i,top){
   const s=B.sides[i],pct=Math.max(0,Math.min(100,s.purse/s.cap*100)),ch=[];
@@ -838,6 +841,7 @@ function openHelp(){
   openSheet('<h2>How to play</h2><ol class="rules">'+
   '<li>Every fight is played on a <b>five by five board</b>. Nine cards start in the middle.</li>'+
   '<li>On your turn, lay <b>two cards</b> from your hand on the two open ends of one line: across, down or diagonal. Those five cards are your poker hand.</li>'+
+  '<li><b>Drag</b> a card onto a glowing space, or tap the card and then the space. Tap or drag a placed card to move it before you strike.</li>'+
   '<li>The better the hand, the more <b>coins</b> you knock out of the other purse. Your weapon sets the amounts. A high card does nothing.</li>'+
   '<li><b>Both hands are face up.</b> Look at what your foe could finish before you open a line for them.</li>'+
   '<li>When no line can be finished, the board is swept and dealt again.</li>'+
@@ -930,7 +934,62 @@ window.acesBack=function(){
   if(G.screen==='map'||G.screen==='duel'||G.screen==='victory'){acts.totitle();return true;}
   return false;
 };
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=acts[el.dataset.act];if(f)f(el.dataset,el);});
+/* ---------- drag a card onto the board ---------- */
+const drag={id:null,on:false,hi:null,from:null,x0:0,y0:0,src:null,ghost:null,valid:[],over:null,lift:0};
+let lastDrag=0;
+function dragCell(x,y){
+  let best=null,bd=1e9;
+  for(const i of drag.valid){const el=document.querySelector('#board .cell[data-i="'+i+'"]');if(!el)continue;const r=el.getBoundingClientRect();
+    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return i;
+    const d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2));if(d<r.width*.8&&d<bd){bd=d;best=i;}}
+  return best;
+}
+function dragStart(){
+  drag.on=true;
+  if(drag.from!==null)ui.pend=ui.pend.filter(p=>p.cell!==drag.from);
+  ui.sel=drag.hi;drag.valid=validCells();
+  const card=drag.src.querySelector('.card'),cell=document.querySelector('#board .cell'),cs=cell?cell.getBoundingClientRect().width:60;
+  const g=card.cloneNode(true);g.classList.remove('pop');g.classList.add('ghost');g.style.width=cs+'px';g.style.height=cs+'px';g.style.setProperty('--cs',cs+'px');
+  $('#fx').appendChild(g);drag.ghost=g;drag.lift=cs*.7;
+  if(drag.from!==null){card.style.visibility='hidden';drag.src.classList.remove('pend');}else drag.src.classList.add('gone');
+  document.querySelectorAll('.hc.sel').forEach(x=>x.classList.remove('sel'));
+  document.querySelectorAll('#board .cell').forEach(c=>c.classList.toggle('ok',drag.valid.includes(+c.dataset.i)));
+  sfx.tap();
+}
+function dragMove(x,y){
+  const gy=y-drag.lift;drag.ghost.style.left=x+'px';drag.ghost.style.top=gy+'px';
+  const over=dragCell(x,gy);
+  if(over!==drag.over){drag.over=over;document.querySelectorAll('#board .cell.hover').forEach(c=>c.classList.remove('hover'));if(over!==null){const el=document.querySelector('#board .cell[data-i="'+over+'"]');if(el)el.classList.add('hover');}}
+}
+function dragEnd(drop){
+  const was=drag.on,cell=drop?drag.over:null;
+  if(drag.ghost)drag.ghost.remove();
+  Object.assign(drag,{id:null,on:false,ghost:null,src:null,over:null,valid:[]});
+  if(!was)return;
+  lastDrag=Date.now();ui.sel=null;
+  if(cell!==null&&B&&curHuman()){
+    ui.pend.push({cell,hi:drag.hi});ui.fresh.add(cell);sfx.place();
+    if(ui.pend.length===1){const left=B.sides[B.turn].hand.map((c,h)=>h).filter(h=>h!==ui.pend[0].hi);if(left.length===1)ui.sel=left[0];}
+  }
+  render();
+}
+document.addEventListener('pointerdown',e=>{
+  if(drag.id!==null||G.screen!=='battle'||!B||!curHuman()||ui.view!==B.turn||ui.joker||!$('#sheet').hidden)return;
+  const hc=e.target.closest('.hc'),pc=e.target.closest('.cell.pend');let hi,from=null;
+  if(hc){hi=+hc.dataset.hi;if(ui.pend.length>=2||ui.pend.some(p=>p.hi===hi))return;}
+  else if(pc){const p=ui.pend.find(q=>q.cell===+pc.dataset.i);if(!p)return;hi=p.hi;from=p.cell;}
+  else return;
+  Object.assign(drag,{id:e.pointerId,on:false,hi,from,x0:e.clientX,y0:e.clientY,src:hc||pc,over:null});
+});
+document.addEventListener('pointermove',e=>{
+  if(e.pointerId!==drag.id)return;
+  if(!drag.on){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<10)return;dragStart();}
+  e.preventDefault();dragMove(e.clientX,e.clientY);
+},{passive:false});
+document.addEventListener('pointerup',e=>{if(e.pointerId===drag.id)dragEnd(true);});
+document.addEventListener('pointercancel',e=>{if(e.pointerId===drag.id)dragEnd(false);});
+
+document.addEventListener('click',e=>{if(Date.now()-lastDrag<80)return;const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=acts[el.dataset.act];if(f)f(el.dataset,el);});
 addEventListener('resize',()=>{if(G.screen==='battle'&&B)render();else fit();});
 
 /* ---------- boot ---------- */
